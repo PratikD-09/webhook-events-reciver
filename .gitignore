@@ -1,0 +1,25 @@
+# Ignore folders
+node_modules/
+dist/
+build/
+uploads/
+logs/
+
+# Ignore specific files
+.env
+.env.local
+package-lock.json
+config.json
+
+# Ignore all files with a specific extension
+*.log
+*.tmp
+
+# Ignore a specific folder anywhere
+temp/
+
+# Ignore files inside a specific folder
+uploads/*
+
+# Ignore all environment files
+.env*
