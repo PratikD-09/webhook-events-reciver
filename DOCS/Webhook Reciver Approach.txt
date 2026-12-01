@@ -1,0 +1,40 @@
+The things i done today-:
+
+1> I build the documentation of project that i have right now - 
+Standard Idempotent Webhook Receiver. ( Not done yet-  1 TB / day optemisation).
+
+MAIN PROBLEM HERE -: The goal is to store about 1 TB of webhook events per day without losing an acknowledged event and without storing any event twice. Our prototype does this correctly on one machine, but its storage design (one fsynced file per event) cannot reach that volume.
+
+
+2> I build the plan for the optemisation -
+
+Prompt i use: Act as Analytical thinking agent. Gather information. consider multiple solutions. take the best. eveluate the silution. make the plan for exicution of the solution. provide the plan for optimisation of this project.
+
+Understand the each option provided by it.
+
+3>Tell another agent to find the issues in the currunt plan.
+
+4>Provide all the isuues and everything mentioned back to the 
+
+
+5> Best Solution
+
+The best solution is option B: a replicated stream partitioned by event ID, with one consumer per partition that drops duplicates before writing compressed batches to S3.
+
+How it works:
+
+Stateless Fastify servers verify the signature, take the event ID, and write the event to the stream. They reply 200 only after the stream confirms the write, so an acknowledged event survives the loss of any one server or disk.
+Events with the same ID always land in the same partition, so one consumer sees all copies and can drop repeats using a small local store of recent IDs (4 days, to cover sender retries).
+The consumer uploads large compressed segments to S3 with one PUT each, about 8,000 objects a day instead of a billion.
+If a consumer crashes, it replays from its last saved offset and overwrites the same S3 file, so nothing is lost or doubled.
+
+It wins because it is the only option that meets both of your requirements: no acknowledged event lost and no event stored twice. The cheaper single-node design can lose events when a host fails. Putting a Redis duplicate check at ingest fails in the other direction, because a crash between the Redis write and the stream write can mark an event as seen when it was never stored.
+
+Two cases would change the answer:
+
+Losing about a minute of events on a host failure is acceptable. Then a single node with batched uploads is enough, and you can stop after Phase 1.
+Duplicates may be removed when the data is read, and events are 10 KB or more. Then Amazon Data Firehose is a cheaper path with far less code.
+
+Start with Phase 0, a 2 to 3 day baseline: load-test the current server, then settle payload size, where the servers run, retention and budget. Build Phase 1, the batched segment writer and S3 uploader, after that, because the stream consumers reuse them.
+
+The full reasoning, phases and tests are in the document.

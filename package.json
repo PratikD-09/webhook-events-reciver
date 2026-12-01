@@ -1,0 +1,31 @@
+{
+  "name": "webhook-receiver",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Idempotent webhook receiver (Fastify): group-commit segment log, gzip upload to object storage, exact dedupe",
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "build": "tsc",
+    "start": "node --env-file=.env dist/server.js",
+    "test": "tsx --test test/*.test.ts",
+    "loadtest": "tsx scripts/loadtest.ts",
+    "read-segment": "tsx scripts/read-segment.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "fastify": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "pino-pretty": "^13.0.0"
+  },
+  "optionalDependencies": {
+    "@aws-sdk/client-s3": "^3.600.0"
+  }
+}
